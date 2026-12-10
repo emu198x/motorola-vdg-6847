@@ -1,8 +1,11 @@
 //! Motorola MC6847 Video Display Generator helpers.
 //!
-//! This first slice models the alphanumeric text page shape used during Dragon
-//! ROM bring-up. It deliberately exposes a text snapshot before pixel rendering
-//! so we can validate the video RAM contents and SAM display-base wiring.
+//! This crate decodes video RAM into ARGB8888 pixels. With the A/G line low
+//! it renders alphanumeric text and the semigraphics-4 and semigraphics-6
+//! cells; with it high it renders the graphics modes selected by `GM0..GM2`.
+//! It renders a whole frame, one scanline or one display byte at a time. It
+//! also exposes a text snapshot ([`TextScreen`]) for checking video RAM
+//! contents.
 
 use serde::{Deserialize, Serialize};
 
