@@ -91,6 +91,15 @@ pub const TEXT_VISIBLE_FRAMEBUFFER_HEIGHT: usize =
 /// Visible text-mode framebuffer size in pixels.
 pub const TEXT_VISIBLE_FRAMEBUFFER_PIXELS: usize =
     TEXT_VISIBLE_FRAMEBUFFER_WIDTH * TEXT_VISIBLE_FRAMEBUFFER_HEIGHT;
+/// CoCo NTSC overscan uses two samples per VDG pixel.
+pub const VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH: usize = TEXT_VISIBLE_FRAMEBUFFER_WIDTH * 2;
+/// The full MC6847 frame, without the Dragon's 50 PAL padding lines.
+pub const VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT: usize = 262;
+/// The visible border spans the full doubled row.
+pub const VDG_NTSC_OVERSCAN_VISIBLE_X: usize = 0;
+/// The first border line follows the 13-line vertical interval.
+pub const VDG_NTSC_OVERSCAN_VISIBLE_Y: usize = 13;
+
 /// Dragon PAL overscan framebuffer width in display pixels.
 ///
 /// Within a pixel of a set's window: [`PAL_OVERSCAN_PIXEL_CLOCK_HZ`] over
@@ -557,10 +566,24 @@ pub fn expand_visible_argb_to_pal_overscan_into(visible: &[u32], framebuffer: &m
     assert_eq!(visible.len(), TEXT_VISIBLE_FRAMEBUFFER_PIXELS);
     assert_eq!(framebuffer.len(), VDG_PAL_OVERSCAN_FRAMEBUFFER_PIXELS);
 
+    expand_visible_rows(visible, framebuffer, VDG_PAL_OVERSCAN_VISIBLE_Y);
+}
+
+/// Double each VDG sample horizontally and retain the NTSC vertical interval.
+#[must_use]
+pub fn expand_visible_argb_to_ntsc_overscan(visible: &[u32], fill: u32) -> Vec<u32> {
+    assert_eq!(visible.len(), TEXT_VISIBLE_FRAMEBUFFER_PIXELS);
+    let mut framebuffer =
+        vec![fill; VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT];
+    expand_visible_rows(visible, &mut framebuffer, VDG_NTSC_OVERSCAN_VISIBLE_Y);
+    framebuffer
+}
+
+fn expand_visible_rows(visible: &[u32], framebuffer: &mut [u32], first_line: usize) {
     for y in 0..TEXT_VISIBLE_FRAMEBUFFER_HEIGHT {
-        let dest_y = VDG_PAL_OVERSCAN_VISIBLE_Y + y;
+        let dest_y = first_line + y;
         let source_row = y * TEXT_VISIBLE_FRAMEBUFFER_WIDTH;
-        let dest_row = dest_y * VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH + VDG_PAL_OVERSCAN_VISIBLE_X;
+        let dest_row = dest_y * TEXT_VISIBLE_FRAMEBUFFER_WIDTH * 2;
         for x in 0..TEXT_VISIBLE_FRAMEBUFFER_WIDTH {
             let pixel = visible[source_row + x];
             let dest = dest_row + x * 2;
@@ -1458,6 +1481,36 @@ mod tests {
              and the emitted framebuffer disagree",
             100.0 * emitted / window
         );
+    }
+
+    #[test]
+    fn ntsc_and_pal_keep_the_same_border_and_active_rows() {
+        let visible: Vec<_> = (0..TEXT_VISIBLE_FRAMEBUFFER_PIXELS as u32).collect();
+        for (frame, height, first) in [
+            (
+                expand_visible_argb_to_ntsc_overscan(&visible, u32::MAX),
+                262,
+                13,
+            ),
+            (
+                expand_visible_argb_to_pal_overscan(&visible, u32::MAX),
+                312,
+                38,
+            ),
+        ] {
+            assert_eq!(frame.len(), 744 * height);
+            let start = first * 744;
+            let end = start + 243 * 744;
+            assert!(
+                frame[..start]
+                    .iter()
+                    .chain(&frame[end..])
+                    .all(|&v| v == u32::MAX)
+            );
+            for (pair, pixel) in frame[start..end].as_chunks::<2>().0.iter().zip(&visible) {
+                assert_eq!(*pair, [*pixel, *pixel]);
+            }
+        }
     }
 
     #[test]
