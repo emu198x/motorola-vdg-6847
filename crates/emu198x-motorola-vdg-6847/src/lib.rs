@@ -94,10 +94,13 @@ pub const TEXT_VISIBLE_FRAMEBUFFER_PIXELS: usize =
 /// CoCo NTSC overscan uses two samples per VDG pixel.
 pub const VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH: usize = TEXT_VISIBLE_FRAMEBUFFER_WIDTH * 2;
 /// The full MC6847 frame, without the Dragon's 50 PAL padding lines.
+/// Motorola, *MC6847/MC6847Y Video Display Generator* (1984), “VDG Description”.
 pub const VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT: usize = 262;
 /// The visible border spans the full doubled row.
 pub const VDG_NTSC_OVERSCAN_VISIBLE_X: usize = 0;
-/// The first border line follows the 13-line vertical interval.
+/// Match the CoCo board's first visible line. This places active row zero
+/// at line 38. The existing 243-row host crop includes one more row than
+/// the 242-line blank-to-blank span in Motorola's “Operation of the VDG”.
 pub const VDG_NTSC_OVERSCAN_VISIBLE_Y: usize = 13;
 
 /// Dragon PAL overscan framebuffer width in display pixels.
