@@ -74,12 +74,6 @@ Every Emu198x chip shares one issue tracker, in the
 where this chip's issues carry the `chip:motorola-vdg-6847` label. This list was
 last checked against it on 10 December 2026.
 
-- **RG6 has no artifact colours.** The crate renders the densest two-colour
-  graphics mode as plain foreground and background. The data sheet says the
-  VDG suppresses the colour burst in this mode, which produces pattern and
-  frequency dependent colours that CoCo and Dragon software uses. Fixing it
-  needs a comparison with real Dragon output or XRoar first.
-  ([emu198x#158](https://github.com/emu198x/emu198x/issues/158))
 - **Rendering is per byte.** Mid-byte effects inside a character cell and
   exact horizontal-blank geometry are not modelled. The issue was filed
   for the Acorn Atom.
@@ -97,6 +91,15 @@ These are places where I don't know that the crate is right.
 
 ## Not modelled
 
+- **Artifact colours in RG6.** The crate draws the densest two-colour graphics
+  mode as plain foreground and background, which is what the chip puts out. The
+  red and blue that American CoCo games count on are made later, by an NTSC
+  television decoding the dots, so they belong to the machine's video signal
+  and the display. Motorola's data sheet (1984) says the chip suppresses the
+  colour burst in this mode, and the waveforms in its *Microprocessors Data
+  Manual* (1981) limit that to CSS high. The crate has no output for the burst;
+  a machine can work it out from the control pins.
+  ([emu198x#158](https://github.com/emu198x/emu198x/issues/158))
 - **The full blanking-to-blanking span in the framebuffer.** The source says
   the framebuffer is a runtime-visible crop, not that span. The crate keeps
   the Motorola-derived constants separate, and a test asserts that the crop
